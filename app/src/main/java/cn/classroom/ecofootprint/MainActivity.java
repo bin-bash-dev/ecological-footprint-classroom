@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -28,6 +29,10 @@ import cn.classroom.ecofootprint.util.CalculatorRepository;
 import cn.classroom.ecofootprint.util.SystemBars;
 
 public final class MainActivity extends Activity {
+    private static final int PASSWORD_CHANGE_TAPS = 6;
+    private static final long STATUS_TAP_WINDOW_MS = 3000L;
+    private static final long PASSWORD_CHANGE_WINDOW_MS = 30000L;
+
     private TextView guardStatus;
     private TextView commitView;
     private TextView guardTitle;
@@ -42,6 +47,10 @@ public final class MainActivity extends Activity {
     private AlertDialog updateDialog;
     private AlertDialog exitDialog;
     private AlertDialog resultDialog;
+    private AlertDialog changePasswordDialog;
+    private int guardStatusTapCount;
+    private long lastGuardStatusTapAt;
+    private long passwordChangeArmedAt;
     private boolean updateInProgress;
 
     @Override
@@ -65,12 +74,15 @@ public final class MainActivity extends Activity {
         cardCalculator.setOnClickListener(v -> openCalculator());
         cardUpdate.setOnClickListener(v -> checkForUpdates());
         cardExit.setOnClickListener(v -> handleGuardSwitch());
+        cardExit.setOnLongClickListener(v -> onGuardCardLongPressed());
+        guardStatus.setOnClickListener(v -> onGuardStatusTapped());
         refreshStatus();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        resetPasswordChangeGesture();
         if (!KioskPrefs.hasPassword(this)) {
             SystemBars.hide(this);
             showSetupDialog();
@@ -125,7 +137,100 @@ public final class MainActivity extends Activity {
         dismissQuietly(updateDialog);
         dismissQuietly(exitDialog);
         dismissQuietly(resultDialog);
+        dismissQuietly(changePasswordDialog);
         super.onDestroy();
+    }
+
+    private void onGuardStatusTapped() {
+        if (!KioskPrefs.hasPassword(this) || KioskPrefs.shouldGuard(this)) {
+            resetPasswordChangeGesture();
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (now - lastGuardStatusTapAt > STATUS_TAP_WINDOW_MS) {
+            guardStatusTapCount = 0;
+            passwordChangeArmedAt = 0L;
+        }
+        lastGuardStatusTapAt = now;
+        if (guardStatusTapCount < PASSWORD_CHANGE_TAPS) guardStatusTapCount++;
+        if (guardStatusTapCount >= PASSWORD_CHANGE_TAPS) {
+            passwordChangeArmedAt = now;
+            if (guardStatusTapCount == PASSWORD_CHANGE_TAPS) {
+                Toast.makeText(this, "教师密码修改入口已解锁，请长按守护开关", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private boolean onGuardCardLongPressed() {
+        long now = SystemClock.uptimeMillis();
+        if (KioskPrefs.hasPassword(this) && !KioskPrefs.shouldGuard(this)
+                && passwordChangeArmedAt > 0L && now - passwordChangeArmedAt <= PASSWORD_CHANGE_WINDOW_MS) {
+            resetPasswordChangeGesture();
+            showChangePasswordDialog();
+        }
+        return true;
+    }
+
+    private void resetPasswordChangeGesture() {
+        guardStatusTapCount = 0;
+        lastGuardStatusTapAt = 0L;
+        passwordChangeArmedAt = 0L;
+    }
+
+    private void showChangePasswordDialog() {
+        if (changePasswordDialog != null && changePasswordDialog.isShowing()) return;
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(24), dp(8), dp(24), 0);
+
+        EditText current = passwordField("输入当前教师密码");
+        EditText next = passwordField("输入新密码（6–12 位数字）");
+        EditText confirm = passwordField("再次输入新密码");
+        TextView error = errorLabel();
+        container.addView(current, fieldParams(0));
+        container.addView(next, fieldParams(10));
+        container.addView(confirm, fieldParams(10));
+        container.addView(error, fieldParams(10));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("修改教师密码")
+                .setMessage("请验证当前教师密码，再设置新的 6–12 位数字密码。修改完成后守护保持关闭，请重新点击“开启守护”。")
+                .setView(container)
+                .setPositiveButton("保存新密码", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String oldPassword = current.getText().toString();
+            if (!KioskPrefs.verifyPassword(this, oldPassword)) {
+                error.setText("当前密码不正确");
+                return;
+            }
+            String newPassword = next.getText().toString();
+            if (!newPassword.matches("\\d{6,12}")) {
+                error.setText("请输入 6–12 位数字新密码");
+                return;
+            }
+            if (newPassword.equals(oldPassword)) {
+                error.setText("新密码不能与当前密码相同");
+                return;
+            }
+            if (!newPassword.equals(confirm.getText().toString())) {
+                error.setText("两次输入的新密码不一致");
+                return;
+            }
+            KioskPrefs.setPassword(this, newPassword);
+            current.setText("");
+            next.setText("");
+            confirm.setText("");
+            dialog.dismiss();
+            changePasswordDialog = null;
+            resetPasswordChangeGesture();
+            refreshStatus();
+            Toast.makeText(this, "教师密码已修改，请点击“开启守护”重新开始课堂", Toast.LENGTH_LONG).show();
+        }));
+        dialog.setOnDismissListener(ignored -> { if (changePasswordDialog == dialog) changePasswordDialog = null; });
+        changePasswordDialog = dialog;
+        dialog.show();
     }
 
     private void ensureGuard() {
@@ -154,6 +259,7 @@ public final class MainActivity extends Activity {
         String commit = CalculatorRepository.getInstalledCommit(this);
         commitView.setText("计算器 commit " + CalculatorRepository.shortCommit(commit));
         boolean guarding = KioskPrefs.shouldGuard(this);
+        if (guarding || !KioskPrefs.hasPassword(this)) resetPasswordChangeGesture();
         boolean deviceOwner = KioskController.isDeviceOwner(this);
         boolean accessibility = KioskController.isAccessibilityEnabled(this);
         boolean lockTask = KioskController.isLockTaskActive(this);
@@ -376,6 +482,7 @@ public final class MainActivity extends Activity {
     }
 
     private void disableGuard() {
+        resetPasswordChangeGesture();
         KioskPrefs.setArmed(this, false);
         KioskPrefs.setPendingEnable(this, false);
         KioskPrefs.setAccessibilityBypass(this, false);
