@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest_950">#082D24</color>
+    <color name="forest_800">#0D4434</color>
+    <color name="forest_600">#155E46</color>
+    <color name="mint_50">#F2FBF4</color>
+    <color name="mint_200">#BFE3D0</color>
+    <color name="cream_100">#FFF3D1</color>
+    <color name="amber_800">#4A3712</color>
+    <color name="white">#FFFFFF</color>
+</resources>

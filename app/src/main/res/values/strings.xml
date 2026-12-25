@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">生态足迹课堂</string>
+    <string name="accessibility_label">生态足迹课堂守护</string>
+    <string name="accessibility_description">用于课堂专用平板的全屏守护：阻止切换到其他应用或系统界面，并自动返回生态足迹课堂。仅由教师输入密码后解除。</string>
+    <string name="device_admin_label">生态足迹课堂设备管理</string>
+    <string name="device_admin_description">启用课堂专用单应用锁定，防止学生退出、卸载或切换应用。</string>
+</resources>

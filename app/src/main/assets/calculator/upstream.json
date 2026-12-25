@@ -1,0 +1,241 @@
+{
+  "repo": "bin-bash-dev/ecological-footprint",
+  "branch": "main",
+  "commit": "0e03f8c0fec2e73f2c55072350a82bc74d20b69d",
+  "message": "Merge pull request #40 from MCSD-YuanChu/feat/economy-page-streamline",
+  "source": "https://github.com/bin-bash-dev/ecological-footprint/tree/0e03f8c0fec2e73f2c55072350a82bc74d20b69d/calculator",
+  "files": {
+    "index.html": {
+      "sha": "683b1615bf5390d0294d1d2f0726eca0cd8188bb",
+      "size": 12869
+    },
+    "assets/README.md": {
+      "sha": "932b8d815b619bc5e9aa887f0a05b63ac44b3b90",
+      "size": 704
+    },
+    "src/accounts_2026.js": {
+      "sha": "7290fea140249ba91745209eca27c68f4f507b71",
+      "size": 100701
+    },
+    "src/app.js": {
+      "sha": "0e479b84de3003503fd400976ff6731936453bf7",
+      "size": 8868
+    },
+    "src/app_shell.js": {
+      "sha": "ff9c2bb3cefa5d321db367c69672cc55d7957033",
+      "size": 9355
+    },
+    "src/calc.js": {
+      "sha": "50b0629046df13e7c47a4901e9c3ed8c45569ecd",
+      "size": 1908
+    },
+    "src/cases.js": {
+      "sha": "88635a8f46ad62b01350133d0abf232834505b14",
+      "size": 44342
+    },
+    "src/classroom.js": {
+      "sha": "769c1bc6d82b7d033fe7094ef69fb74b9e6cb917",
+      "size": 42746
+    },
+    "src/classroom_lab_ui.js": {
+      "sha": "89a3e32fc53c0244d738ed5776d19141c03eb7bc",
+      "size": 30699
+    },
+    "src/classroom_ui.js": {
+      "sha": "f74cfc48770a0b984bbc914799e81a5617208085",
+      "size": 28689
+    },
+    "src/core/biocapacity.js": {
+      "sha": "e002aea9381aef990f8396d55ddcc0aa7fcc4a91",
+      "size": 2321
+    },
+    "src/core/bio.js": {
+      "sha": "e8730af46413c3d973ae101ee34e4adc6000721e",
+      "size": 4260
+    },
+    "src/core/carbon.js": {
+      "sha": "d7b487973bf67ee9d39c3f041e4f777ddcf1cc88",
+      "size": 2084
+    },
+    "src/core/changting_economy.js": {
+      "sha": "1009549a7a3c6475547ecf078c28e1c582c56599",
+      "size": 33183
+    },
+    "src/core/contributions.js": {
+      "sha": "a54b1448c295edf611618119e29c4767a7b26ee4",
+      "size": 21974
+    },
+    "src/core/classroom_lab.js": {
+      "sha": "33358f01bb12b78c1a18104ca86ade2d4f846960",
+      "size": 13836
+    },
+    "src/core/decoupling.js": {
+      "sha": "1c3e78b37dd2da65fe11ffce731541b47e656f9a",
+      "size": 8850
+    },
+    "src/core/economic_account.js": {
+      "sha": "04f882d1abe9b96fec3740f6938f2b34da1d610a",
+      "size": 6539
+    },
+    "src/core/energy.js": {
+      "sha": "639fc407756a060a74205f3cca4db51b80ea310a",
+      "size": 3687
+    },
+    "src/core/factors.js": {
+      "sha": "615de0effe74ff77c94b8ae03c31461c2ff91b19",
+      "size": 1363
+    },
+    "src/core/environmental.js": {
+      "sha": "ad706275e286a7738dee0119407eb307b21e0145",
+      "size": 3905
+    },
+    "src/core/local_intensity.js": {
+      "sha": "c8ac9dfd8b437dac87ec8eb9b327f419414c09f5",
+      "size": 5162
+    },
+    "src/core/legacy.js": {
+      "sha": "8e40d751e8eed22bc0d6093e315c44fda0746b51",
+      "size": 2517
+    },
+    "src/core/footprint_intensity.js": {
+      "sha": "d2a472e7f3ae878b59de057219c3226587494715",
+      "size": 7612
+    },
+    "src/core/land.js": {
+      "sha": "7653371daeeb27dca45c21914476de2b1f9cdaee",
+      "size": 3241
+    },
+    "src/core/personal.js": {
+      "sha": "0016dd3d153fbd08422f68c72eaf27479435ab3d",
+      "size": 26882
+    },
+    "src/core/national.js": {
+      "sha": "550e24e727d45ea5d7e49997456c22d5bf484188",
+      "size": 6525
+    },
+    "src/core/observation.js": {
+      "sha": "26e4dbcdb71ec4bb0845455331bcff46ef5d6deb",
+      "size": 6635
+    },
+    "src/core/pressure.js": {
+      "sha": "bb03a9cbf67e966717c9ab2de2efe742acb141a2",
+      "size": 2804
+    },
+    "src/core/sector.js": {
+      "sha": "31ab354021d94bf4a4e07a9695ccf2a9173e54c2",
+      "size": 7534
+    },
+    "src/core/regional.js": {
+      "sha": "bc54b0830a77c6d9a92052e90e6e324a94abdbf2",
+      "size": 28590
+    },
+    "src/core/scale.js": {
+      "sha": "5740be67b369980ac05fda6f3dfcadbe54f47f36",
+      "size": 3674
+    },
+    "src/core/scenario.js": {
+      "sha": "9ff5cefdf520b5dafcd91c7f5c267753633b2c94",
+      "size": 6389
+    },
+    "assets/ecological-footprint-diagram.png": {
+      "sha": "890e4a71f1a5c9a242c6cae13a38e4628a91f624",
+      "size": 1786988
+    },
+    "src/core/transition.js": {
+      "sha": "af9b97f797200fd10db139e68d45622964975f50",
+      "size": 4900
+    },
+    "src/economic_accounts.js": {
+      "sha": "24b306248859e2a886dab8eb431e8ec0c8eb2d8f",
+      "size": 36508
+    },
+    "src/export_service.js": {
+      "sha": "fd4ed9623aa0a75f8f66c535e471498a4560eedc",
+      "size": 1239
+    },
+    "src/footprint_diagram.js": {
+      "sha": "95489554252cceb05930efed1db595557ca7b8ae",
+      "size": 36563
+    },
+    "src/pages/about_page.js": {
+      "sha": "cd316ca2905ded877716249dbba15920d0d67a72",
+      "size": 1587
+    },
+    "src/core/simple.js": {
+      "sha": "826e330d4b27e15eb2494400a7f217ba49206d06",
+      "size": 42898
+    },
+    "src/pages/cases_page.js": {
+      "sha": "b668083127113a97c8c1133083be377eb41b80e5",
+      "size": 7390
+    },
+    "src/pages/economy_page.js": {
+      "sha": "0c03a11c15df7d3195d448d5f7125e3e62ffb68e",
+      "size": 33743
+    },
+    "src/local_accounts.js": {
+      "sha": "0c352115cf3701ac58361429be08ec9f914abebb",
+      "size": 43924
+    },
+    "src/pages/helpers.js": {
+      "sha": "e378762a5428a3872f1138b822278a628148ec0e",
+      "size": 2583
+    },
+    "src/pages/params_page.js": {
+      "sha": "8de0df9876769385ceebdbc8f6f1e3dfbdc9dd38",
+      "size": 3680
+    },
+    "src/pages/personal_page.js": {
+      "sha": "6308390cdbe9aae05ced3560c109f17c9b07a984",
+      "size": 37888
+    },
+    "src/pages/regional_extensions.js": {
+      "sha": "f90b73872e62e90733e45647bd00346427e79d09",
+      "size": 33209
+    },
+    "src/params.js": {
+      "sha": "4bfae9bb94472e579f7910af776c6dd3fa4d6c26",
+      "size": 409
+    },
+    "src/params_registry.js": {
+      "sha": "980638e5297deea25426fb0f97d5279844032981",
+      "size": 51993
+    },
+    "src/print_service.js": {
+      "sha": "a34d880dad955d95a3b89b99337aef76850f75b5",
+      "size": 30470
+    },
+    "src/pages/regional_page.js": {
+      "sha": "2554ea93da75c38c64febffd4085baf8870b5c8e",
+      "size": 91737
+    },
+    "src/simple_personal_ui.js": {
+      "sha": "14555a6b418f1e419119673bf4ed7d101501e681",
+      "size": 22417
+    },
+    "src/result_center.js": {
+      "sha": "fb58868a2e1d9c53416b4a11abac7170c7804b55",
+      "size": 1406
+    },
+    "src/simple_regional_ui.js": {
+      "sha": "2d849434afca4283dd46c6ac9f1ff84cbd23001c",
+      "size": 41686
+    },
+    "src/version.js": {
+      "sha": "1c6bf9c792e38a8060b23690a1089f5525fed841",
+      "size": 391
+    },
+    "src/ui.js": {
+      "sha": "b42bfd5fb234cb6b580177492f726b60210bdb1a",
+      "size": 26212
+    },
+    "src/store.js": {
+      "sha": "ee55759ecfbae062b8938105d13fa5f37f832d59",
+      "size": 5432
+    },
+    "styles.css": {
+      "sha": "097f56b6d5635e30794b3c2ef0620a53d550518c",
+      "size": 114764
+    }
+  }
+}
