@@ -12,7 +12,7 @@ adb shell dpm set-device-owner cn.classroom.ecofootprint/.admin.KioskDeviceAdmin
 
 结果：`Success: Device owner set ...`，应用包 `cn.classroom.ecofootprint`，versionCode 1，versionName 1.0.0。
 
-## 2. 计算器渲染问题与修复
+## 2. 计算器渲染问题与历史修复（兼容层已移除）
 
 首次打开计算器只显示页眉和页脚，主内容未挂载。临时在 `CalculatorActivity` 中打开 WebChromeClient 控制台日志，logcat 显示：
 
@@ -34,6 +34,8 @@ if (!Object.hasOwn) {
 ```
 
 验证：重装后计算器课堂页正常渲染，logcat 中 `CalculatorWeb` 无错误；可滚动并进入预测卡片。截图：`docs/screenshots/calculator.png`。
+
+> 后续变更：按新要求，`LocalContentServer` 中的 polyfill 注入已从 APK 移除。上游当前最新 commit `0e03f8c` 仍使用 `Object.hasOwn`，尚未吸纳该修复；上述正常渲染记录对应移除前的版本，移除后的新 APK 需等上游提交修复并通过“同步上游更新”获取后才能在该平板上正常显示。
 
 ## 3. 上游 commit 更新
 

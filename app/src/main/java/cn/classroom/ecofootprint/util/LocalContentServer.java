@@ -5,7 +5,6 @@ import android.net.Uri;
 import android.webkit.WebResourceResponse;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -46,13 +45,6 @@ public final class LocalContentServer {
         if (!isSafeRelative(path)) return forbidden();
         InputStream stream = open(path);
         if (stream == null) return error(404, "Not Found", "Not found: " + path);
-        if ("index.html".equals(path)) {
-            try {
-                stream = withCompatibilityPolyfill(stream);
-            } catch (IOException e) {
-                return error(500, "Internal Server Error", "Unable to prepare calculator page");
-            }
-        }
         String mime = mimeType(path);
         boolean text = mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("svg");
         Map<String, String> headers = new HashMap<>();
@@ -70,21 +62,6 @@ public final class LocalContentServer {
         headers.put("Cache-Control", "no-store");
         return new WebResourceResponse("text/plain", "utf-8", status, reason, headers,
                 new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private InputStream withCompatibilityPolyfill(InputStream original) throws IOException {
-        try (InputStream in = original) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int read;
-            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-            String html = new String(out.toByteArray(), StandardCharsets.UTF_8);
-            String polyfill = "<script>if(!Object.hasOwn){Object.hasOwn=function(o,p){return Object.prototype.hasOwnProperty.call(o,p);};}</script>";
-            int head = html.toLowerCase(Locale.ROOT).indexOf("<head");
-            int insertAt = head >= 0 ? html.indexOf('>', head) : -1;
-            html = insertAt >= 0 ? html.substring(0, insertAt + 1) + polyfill + html.substring(insertAt + 1) : polyfill + html;
-            return new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8));
-        }
     }
 
     private boolean isSafeRelative(String path) {

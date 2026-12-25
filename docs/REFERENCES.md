@@ -49,7 +49,7 @@
 - 启发：
   - 上游是零构建、无 CDN、无运行时 fetch 的传统脚本站点，适合整体内置到 APK；
   - 采用其 `calculator/src/**`、`calculator/assets/**`、`index.html`、`styles.css` 作为运行时快照；
-  - 本地 WebView 兼容层只注入 `Object.hasOwn` polyfill，不修改上游快照文件本身。
+  - 曾加入本地 WebView 兼容层注入 `Object.hasOwn` polyfill，不修改上游快照文件本身；该兼容层已按要求从 APK 移除，后续由上游仓库吸纳修复。
 
 ## 设计取舍
 

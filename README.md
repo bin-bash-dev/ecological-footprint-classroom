@@ -46,7 +46,7 @@
 - 拉取范围：`calculator/index.html`、`calculator/styles.css`、`calculator/src/**`、`calculator/assets/**` 及 calculator 根目录的静态资源；不拉取报告、截图、测试和 `calculator/data/**`。
 - 完整性：逐个文件按 GitHub tree 的 Git blob SHA-1 和大小校验；校验 `index.html` 引用脚本存在且无外链；全部通过后才把 `filesDir/calculator_versions/<sha>` 设为活动快照。
 - WebView 通过 `https://classroom.local` 的本地拦截服务读取活动快照，外部 URL 一律阻止；来源保持稳定，学生的 `localStorage` 进度在更新后保留。
-- 兼容层：目标平板为 Huawei WebView 12.1.2.326（Chromium 92），缺少 `Object.hasOwn`。本地内容服务会在返回 `index.html` 时注入一个等价 polyfill，上游源码和快照文件本身不被改写；新下载的快照同样生效。
+- 兼容性说明：目标平板为 Huawei WebView 12.1.2.326（Chromium 92），缺少 `Object.hasOwn`。该兼容修复后续将由上游仓库吸纳，本 APK 已不再注入 polyfill；在上游包含修复前，Chromium 92 平板上的计算器会报错，需等上游提交后通过“同步上游更新”获取。
 
 ![更新完成](docs/screenshots/update-success.png)
 
@@ -106,7 +106,7 @@ adb shell am start -n cn.classroom.ecofootprint/.TeacherResetActivity
 详见 [docs/TESTING.md](docs/TESTING.md)。核心结果：
 
 - 设备：`AGR-W09HN`，Android 10（API 29），Huawei WebView 12.1.2.326（Chromium 92）。
-- 计算器在注入 `Object.hasOwn` 兼容层后正常渲染，控制台无错误，可进入课堂预测步骤。
+- 计算器渲染兼容层曾加入并验证正常；现已按要求从 APK 移除，上游当前 commit 仍使用 `Object.hasOwn`，需上游吸纳修复并同步后才能在 Chromium 92 平板上正常显示。
 - 上游更新真实下载 58 个文件，从测试基线 commit `1fbcdb4` 切换到上游最新 `0e03f8c`；更新后的快照可正常打开。
 - 守护开启时 `KEYCODE_HOME`、`KEYCODE_APP_SWITCH`、`KEYCODE_BACK` 与外部 `am start` 均不能离开应用（`mLockTaskModeState=LOCKED`）。
 - 关闭守护后 `mLockTaskModeState=NONE`，按 Home 到桌面，应用出现在最近任务中，可点击卡片返回。
@@ -120,6 +120,7 @@ adb shell am start -n cn.classroom.ecofootprint/.TeacherResetActivity
 - 学生如果获得 ADB、恢复模式或物理接触电源/恢复按键，仍可能通过系统级手段绕过；公开课前请勿把 USB 调试或开发者选项交给学生。
 - 首次启用无障碍必须由教师在系统设置里手动打开；Android 10 的 Device Owner API 不允许应用静默写入无障碍开关。
 - 上游更新依赖 `gh-proxy.com` 与 GitHub 的网络可达性；上游没有新 commit 时不会重复下载。
+- 当前 APK 不包含 `Object.hasOwn` 兼容注入；在 Chromium 92 平板上使用前，必须先确认上游已包含修复并已同步。
 - 当前仓库是课堂壳私有仓库；上游计算器仓库只作为内容更新源，不向它回写课堂壳代码。
 
 ## 目录

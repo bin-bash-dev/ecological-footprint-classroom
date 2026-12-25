@@ -8,7 +8,7 @@ Source: <https://github.com/bin-bash-dev/ecological-footprint>
 Pinned commit: `0e03f8c0fec2e73f2c55072350a82bc74d20b69d`
 License: MIT
 
-The bundled calculator snapshot is located at `app/src/main/assets/calculator/` and includes the upstream `LICENSE` file. The local WebView host injects a small runtime polyfill for `Object.hasOwn` for Chromium 92 compatibility; the upstream files themselves are unmodified.
+The bundled calculator snapshot is located at `app/src/main/assets/calculator/` and includes the upstream `LICENSE` file. The upstream files are bundled unmodified; the APK does not inject a runtime compatibility polyfill.
 
 ```text
 MIT License
