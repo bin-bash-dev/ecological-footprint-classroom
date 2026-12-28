@@ -4,7 +4,7 @@
 
 仓库已公开：[bin-bash-dev/ecological-footprint-classroom](https://github.com/bin-bash-dev/ecological-footprint-classroom)。
 
-![守护开启首页](docs/screenshots/home-guard-on.png)
+![v1.1.0 首页（守护关闭状态）](docs/screenshots/home-v1.1.0.png)
 
 ## 首页三个入口
 
@@ -13,8 +13,6 @@
 3. **守护开关**：开启状态下输入教师密码可关闭守护；关闭后仍停留在本应用，系统栏恢复，可按 Home 正常使用平板，任务保留在最近任务中。再次点击卡片会先执行防退出保护检查，再重新开启守护。
 
 界面除诊断日志外只展示功能说明，不直接显示 Device Owner、Lock Task、commit、Git blob、代理地址或无障碍等实现术语。
-
-![计算器](docs/screenshots/calculator.png)
 
 ## 防退出保护门禁
 
@@ -44,18 +42,12 @@
 
 全部关键项通过才保持守护开启；部分功能未开启时显示“守护自检通过（基础模式）”并列出提示；关键项失败会自动关闭守护并恢复系统栏，提供“重新自检”。实现细节与原始诊断只写入 logcat。
 
-![守护自检](docs/screenshots/self-check.png)
-
 ## 防脱控分层
 
 1. **Device Owner + Lock Task**：通过 ADB 将应用设为设备所有者；开启守护时调用 `setLockTaskPackages`、`setLockTaskFeatures(NONE)`、`startLockTask()`，禁用状态栏、锁屏、通知、最近任务和电源菜单；设置卸载阻止与持久 HOME，重启后仍回到课堂。
 2. **无障碍全屏守护**：`KioskAccessibilityService` 监听窗口切换并绘制 `TYPE_ACCESSIBILITY_OVERLAY` 全屏遮挡层，拦截 Home/Back/最近任务等按键；检测到其他应用或系统界面时立即覆盖并拉回 `MainActivity`。守护开启时还会在屏幕底部 32dp 区域放置透明手势拦截层，阻止从底部上滑露出系统导航栏或卡到桌面。
 3. **密码保护**：教师密码使用 PBKDF2WithHmacSHA256（随机盐，120000 次迭代）保存，不保存明文；错误密码拒绝关闭守护。空密码或非数字输入会直接提示“请输入教师密码”，不进入 PBKDF2，避免旧系统因 `InvalidKeySpecException: password empty` 闪退。
 4. **恢复入口**：`TeacherResetActivity` 受 `android.permission.DUMP` 保护，只有 ADB shell 可启动，普通应用无法调用。
-
-![关闭守护](docs/screenshots/guard-off.png)
-
-![最近任务保留应用](docs/screenshots/recents.png)
 
 ## 更新机制
 
@@ -143,8 +135,6 @@ adb shell dpm set-device-owner cn.classroom.ecofootprint/.admin.KioskDeviceAdmin
 - 守护开启时点击状态标签不会计数，长按卡片没有额外动作。
 - 切到后台再回到页面，或超过手势时间窗口，计数和待长按状态会自动重置。
 - 必须验证当前教师密码，不能仅凭手势绕过密码。
-
-![修改教师密码](docs/screenshots/password-change.png)
 
 ## 忘记密码 / 测试重置
 
