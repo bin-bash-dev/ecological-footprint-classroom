@@ -15,6 +15,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -36,6 +37,9 @@ public final class KioskAccessibilityService extends AccessibilityService {
     private BlockingOverlayView overlayView;
     private WindowManager.LayoutParams overlayParams;
     private boolean overlayShown;
+    private View gestureGuardView;
+    private WindowManager.LayoutParams gestureGuardParams;
+    private boolean gestureGuardShown;
     private boolean watchdogScheduled;
     private boolean receiverRegistered;
     private boolean ownAppVisible;
@@ -47,6 +51,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
             watchdogScheduled = false;
             if (!KioskPrefs.shouldGuard(KioskAccessibilityService.this)) {
                 hideOverlay();
+                hideGestureGuard();
                 return;
             }
             String activePackage = activePackageName();
@@ -78,6 +83,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
                 stopWatchdog();
                 ownAppVisible = false;
                 hideOverlay();
+                hideGestureGuard();
             }
         }
     };
@@ -89,6 +95,11 @@ public final class KioskAccessibilityService extends AccessibilityService {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         overlayView = new BlockingOverlayView(this);
         overlayView.setReturnClickListener(v -> returnToClassroom());
+        gestureGuardView = new View(this);
+        gestureGuardView.setClickable(true);
+        gestureGuardView.setOnClickListener(v -> { });
+        gestureGuardView.setBackgroundColor(0x01000000);
+        gestureGuardView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         IntentFilter filter = new IntentFilter(KioskController.ACTION_GUARD_CHANGED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(guardReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -159,6 +170,13 @@ public final class KioskAccessibilityService extends AccessibilityService {
                 Log.w(TAG, "Unable to relayout blocking overlay", e);
             }
         }
+        if (gestureGuardShown && windowManager != null && gestureGuardView != null && gestureGuardParams != null) {
+            try {
+                windowManager.updateViewLayout(gestureGuardView, gestureGuardParams);
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to relayout gesture guard", e);
+            }
+        }
     }
 
     @Override
@@ -177,6 +195,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
         connected = false;
         stopWatchdog();
         hideOverlay();
+        hideGestureGuard();
         if (receiverRegistered) {
             try {
                 unregisterReceiver(guardReceiver);
@@ -185,10 +204,12 @@ public final class KioskAccessibilityService extends AccessibilityService {
             receiverRegistered = false;
         }
         overlayView = null;
+        gestureGuardView = null;
         windowManager = null;
     }
 
     private void startWatchdog() {
+        showGestureGuard();
         if (watchdogScheduled) return;
         watchdogScheduled = true;
         handler.postDelayed(watchdog, WATCHDOG_INTERVAL_MS);
@@ -197,6 +218,47 @@ public final class KioskAccessibilityService extends AccessibilityService {
     private void stopWatchdog() {
         handler.removeCallbacks(watchdog);
         watchdogScheduled = false;
+        hideGestureGuard();
+    }
+
+    private void showGestureGuard() {
+        if (gestureGuardShown || windowManager == null || gestureGuardView == null) return;
+        int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+        int height = Math.max(1, Math.round(32 * getResources().getDisplayMetrics().density));
+        gestureGuardParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                height,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                flags,
+                PixelFormat.TRANSLUCENT);
+        gestureGuardParams.gravity = Gravity.BOTTOM | Gravity.START;
+        gestureGuardParams.x = 0;
+        gestureGuardParams.y = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            gestureGuardParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        gestureGuardParams.setTitle("Classroom gesture guard");
+        try {
+            windowManager.addView(gestureGuardView, gestureGuardParams);
+            gestureGuardShown = true;
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to show bottom gesture guard", e);
+        }
+    }
+
+    private void hideGestureGuard() {
+        if (!gestureGuardShown || windowManager == null || gestureGuardView == null) return;
+        try {
+            windowManager.removeViewImmediate(gestureGuardView);
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to remove bottom gesture guard", e);
+        } finally {
+            gestureGuardShown = false;
+        }
     }
 
     private String activePackageName() {

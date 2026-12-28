@@ -54,7 +54,7 @@ public final class KioskPrefs {
     }
 
     public static boolean verifyPassword(Context context, String candidate) {
-        if (candidate == null || !hasPassword(context)) return false;
+        if (candidate == null || candidate.isEmpty() || !hasPassword(context)) return false;
         SharedPreferences p = prefs(context);
         try {
             byte[] salt = Base64.decode(p.getString(KEY_SALT, ""), Base64.NO_WRAP);
@@ -62,7 +62,7 @@ public final class KioskPrefs {
             int iterations = p.getInt(KEY_ITERATIONS, ITERATIONS);
             byte[] actual = derive(candidate, salt, iterations, expected.length * 8);
             return MessageDigest.isEqual(expected, actual);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return false;
         }
     }

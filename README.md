@@ -29,8 +29,8 @@
 ## 防脱控分层
 
 1. **Device Owner + Lock Task**：通过 ADB 将应用设为设备所有者；开启守护时调用 `setLockTaskPackages`、`setLockTaskFeatures(NONE)`、`startLockTask()`，禁用状态栏、锁屏、通知、最近任务和电源菜单；设置卸载阻止与持久 HOME，重启后仍回到课堂。
-2. **无障碍全屏守护**：`KioskAccessibilityService` 监听窗口切换并绘制 `TYPE_ACCESSIBILITY_OVERLAY` 全屏遮挡层，拦截 Home/Back/最近任务等按键；检测到其他应用或系统界面时立即覆盖并拉回 `MainActivity`。
-3. **密码保护**：教师密码使用 PBKDF2WithHmacSHA256（随机盐，120000 次迭代）保存，不保存明文；错误密码拒绝关闭守护。
+2. **无障碍全屏守护**：`KioskAccessibilityService` 监听窗口切换并绘制 `TYPE_ACCESSIBILITY_OVERLAY` 全屏遮挡层，拦截 Home/Back/最近任务等按键；检测到其他应用或系统界面时立即覆盖并拉回 `MainActivity`。守护开启时还会在屏幕底部 32dp 区域放置透明手势拦截层，阻止从底部上滑露出系统导航栏或卡到桌面。
+3. **密码保护**：教师密码使用 PBKDF2WithHmacSHA256（随机盐，120000 次迭代）保存，不保存明文；错误密码拒绝关闭守护。空密码或非数字输入会直接提示“请输入教师密码”，不进入 PBKDF2，避免旧系统因 `InvalidKeySpecException: password empty` 闪退。
 4. **恢复入口**：`TeacherResetActivity` 受 `android.permission.DUMP` 保护，只有 ADB shell 可启动，普通应用无法调用。
 
 ![关闭守护](docs/screenshots/guard-off.png)

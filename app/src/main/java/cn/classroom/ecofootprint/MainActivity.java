@@ -466,6 +466,10 @@ public final class MainActivity extends Activity {
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String candidate = password.getText().toString();
+            if (candidate.isEmpty()) {
+                error.setText("请输入教师密码");
+                return;
+            }
             if (KioskPrefs.verifyPassword(this, candidate)) {
                 password.setText("");
                 dialog.dismiss();
