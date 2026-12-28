@@ -35,7 +35,6 @@ import cn.classroom.ecofootprint.kiosk.KioskController;
 import cn.classroom.ecofootprint.kiosk.KioskPrefs;
 import cn.classroom.ecofootprint.update.UpdateResult;
 import cn.classroom.ecofootprint.update.UpstreamUpdateManager;
-import cn.classroom.ecofootprint.util.CalculatorRepository;
 import cn.classroom.ecofootprint.util.SystemBars;
 
 public final class MainActivity extends Activity {
@@ -278,8 +277,7 @@ public final class MainActivity extends Activity {
     private void refreshStatus() {
         if (KioskPrefs.shouldGuard(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        String commit = CalculatorRepository.getInstalledCommit(this);
-        commitView.setText("计算器 commit " + CalculatorRepository.shortCommit(commit));
+        commitView.setText("守护版本 " + BuildConfig.VERSION_NAME);
         boolean guarding = KioskPrefs.shouldGuard(this);
         if (guarding || !KioskPrefs.hasPassword(this)) resetPasswordChangeGesture();
         boolean deviceOwner = KioskController.isDeviceOwner(this);
@@ -291,19 +289,19 @@ public final class MainActivity extends Activity {
             text = "● 课堂守护已关闭";
             color = Color.parseColor("#8A651C");
         } else if (deviceOwner && accessibility) {
-            text = lockTask ? "● 系统级守护已开启" : "● 系统级守护已就绪";
+            text = lockTask ? "● 守护中" : "● 正在开启守护";
             color = Color.parseColor("#1F7A55");
         } else if (deviceOwner && KioskPrefs.isAccessibilityBypass(this)) {
-            text = lockTask ? "● 系统级守护中（无无障碍）" : "● 系统级守护已就绪（无无障碍）";
+            text = lockTask ? "● 守护中（基础模式）" : "● 正在开启守护";
             color = Color.parseColor("#8A651C");
         } else if (accessibility) {
-            text = "● 无障碍守护中";
+            text = "● 守护中（基础模式）";
             color = Color.parseColor("#8A651C");
         } else if (deviceOwner) {
-            text = "● 系统级守护待开启";
+            text = "● 守护待开启";
             color = Color.parseColor("#8A651C");
         } else {
-            text = "● 未设置 Device Owner";
+            text = "● 未完成设置";
             color = Color.parseColor("#9B3B2E");
         }
         guardTitle.setText("守护开关");
@@ -381,8 +379,8 @@ public final class MainActivity extends Activity {
     private void showAccessibilityGateDialog() {
         if (accessibilityDialog != null && accessibilityDialog.isShowing()) return;
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("无障碍守护未开启")
-                .setMessage("“生态足迹课堂守护”无障碍服务尚未开启。\n\n开启后可在学生切换到其他应用或系统界面时强制返回课堂；选择“忽略”则只使用系统级锁定。\n\n请选择：忽略、重新检测或去开启。")
+                .setTitle("防退出保护未开启")
+                .setMessage("“防退出保护”尚未开启。\n\n开启后可在学生切换到其他应用或系统界面时自动返回课堂；选择“忽略”则只使用课堂锁定。\n\n请选择：忽略、重新检测或去开启。")
                 .setCancelable(false)
                 .setNegativeButton("忽略", null)
                 .setNeutralButton("重新检测", null)
@@ -402,7 +400,7 @@ public final class MainActivity extends Activity {
                     KioskPrefs.setAccessibilityBypass(this, false);
                     armAndEnterGuard();
                 } else {
-                    Toast.makeText(this, "仍未检测到无障碍守护服务，请开启后再试", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "仍未检测到防退出保护，请开启后再试", Toast.LENGTH_SHORT).show();
                 }
             });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -422,7 +420,7 @@ public final class MainActivity extends Activity {
                 try {
                     startActivity(intent);
                 } catch (Exception e) {
-                    Toast.makeText(this, "无法打开无障碍设置，请用 ADB 启用守护服务", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "无法打开相关设置，请稍后再试或联系管理员", Toast.LENGTH_LONG).show();
                 }
             });
         });
@@ -523,39 +521,39 @@ public final class MainActivity extends Activity {
 
         checks.add(new CheckLine("教师密码", hasPassword ? CHECK_PASS : CHECK_FAIL,
                 hasPassword ? "已设置" : "未设置"));
-        checks.add(new CheckLine("Device Owner", deviceOwner ? CHECK_PASS : CHECK_WARN,
-                deviceOwner ? "已设置" : "未设置，仅能使用无障碍守护"));
+        checks.add(new CheckLine("课堂管理权限", deviceOwner ? CHECK_PASS : CHECK_WARN,
+                deviceOwner ? "已启用" : "未启用，仅能使用基础守护"));
         if (accessibility) {
-            checks.add(new CheckLine("无障碍服务", CHECK_PASS, "已启用"));
+            checks.add(new CheckLine("防退出保护", CHECK_PASS, "已开启"));
         } else if (bypass) {
-            checks.add(new CheckLine("无障碍服务", CHECK_WARN, "已忽略，仅使用系统级锁定"));
+            checks.add(new CheckLine("防退出保护", CHECK_WARN, "已忽略，仅使用课堂锁定"));
         } else {
-            checks.add(new CheckLine("无障碍服务", CHECK_FAIL, "未启用"));
+            checks.add(new CheckLine("防退出保护", CHECK_FAIL, "未开启"));
         }
         if (!deviceOwner) {
-            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_WARN, "未设置 Device Owner，无法使用"));
+            checks.add(new CheckLine("课堂锁定", CHECK_WARN, "尚未完成管理设置，暂时无法使用"));
         } else if (lockTask) {
-            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_PASS, "已进入 LOCKED 状态"));
+            checks.add(new CheckLine("课堂锁定", CHECK_PASS, "已进入锁定"));
         } else {
-            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_FAIL, "未进入锁定，请检查设备策略"));
+            checks.add(new CheckLine("课堂锁定", CHECK_FAIL, "未进入锁定，请检查课堂设置"));
         }
         boolean captureBlocked = KioskController.isScreenCaptureDisabled(this)
                 || (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
         checks.add(new CheckLine("防截图保护", captureBlocked ? CHECK_PASS : CHECK_WARN,
                 captureBlocked ? "已禁止截图与录屏" : "未生效"));
         if (accessibility && !bypass) {
-            checks.add(new CheckLine("无障碍守护连接", connected ? CHECK_PASS : CHECK_FAIL,
-                    connected ? "服务已连接" : "服务未连接"));
-            checks.add(new CheckLine("底部手势拦截", gestureGuard ? CHECK_PASS : CHECK_FAIL,
+            checks.add(new CheckLine("页面守护", connected ? CHECK_PASS : CHECK_FAIL,
+                    connected ? "已连接" : "未连接"));
+            checks.add(new CheckLine("边缘手势拦截", gestureGuard ? CHECK_PASS : CHECK_FAIL,
                     gestureGuard ? "已生效" : "未生效"));
         } else {
-            checks.add(new CheckLine("无障碍守护连接", CHECK_WARN, "无障碍已忽略，仅系统级锁定"));
-            checks.add(new CheckLine("底部手势拦截", CHECK_WARN, "无障碍已忽略，未启用手势拦截"));
+            checks.add(new CheckLine("页面守护", CHECK_WARN, "防退出保护已忽略，仅使用课堂锁定"));
+            checks.add(new CheckLine("边缘手势拦截", CHECK_WARN, "防退出保护已忽略，未启用边缘拦截"));
         }
-        checks.add(new CheckLine("开机自启动", bootReady ? CHECK_PASS : CHECK_WARN,
-                bootReady ? "接收器已启用" : "接收器未启用或缺少权限"));
-        checks.add(new CheckLine("更新网络权限", internet ? CHECK_PASS : CHECK_WARN,
-                internet ? "INTERNET 已授予" : "缺少 INTERNET 权限，无法检查更新"));
+        checks.add(new CheckLine("开机自动恢复", bootReady ? CHECK_PASS : CHECK_WARN,
+                bootReady ? "已启用" : "未启用"));
+        checks.add(new CheckLine("更新网络", internet ? CHECK_PASS : CHECK_WARN,
+                internet ? "可用" : "不可用，暂时无法检查更新"));
 
         boolean criticalFail = false;
         int warnings = 0;
@@ -578,11 +576,11 @@ public final class MainActivity extends Activity {
             message.append("\n请处理上述问题后再点击“开启守护”。");
         } else {
             message.insert(0, "守护已开启，本次自检结果：\n\n");
-            message.append(warnings > 0 ? "\n存在降级项，建议处理后再用于课堂。" : "\n所有检查项正常。");
+            message.append(warnings > 0 ? "\n部分功能未开启，建议处理后再用于课堂。" : "\n所有检查项正常。");
         }
         dismissQuietly(selfCheckDialog);
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(criticalFail ? "守护自检未通过" : (warnings > 0 ? "守护自检通过（降级运行）" : "守护自检通过"))
+                .setTitle(criticalFail ? "守护自检未通过" : (warnings > 0 ? "守护自检通过（基础模式）" : "守护自检通过"))
                 .setMessage(message.toString())
                 .setCancelable(false);
         if (criticalFail) {
@@ -658,7 +656,7 @@ public final class MainActivity extends Activity {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(24), dp(20), dp(24), dp(4));
         TextView message = new TextView(this);
-        message.setText("正在连接 gh-proxy.com 检查上游最新 commit…");
+        message.setText("正在检查更新…");
         message.setTextColor(Color.parseColor("#E8F5EC"));
         message.setTextSize(15);
         message.setLineSpacing(dp(4), 1f);
@@ -671,7 +669,7 @@ public final class MainActivity extends Activity {
         container.addView(progress, progressParams);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("同步上游计算器")
+                .setTitle("检查更新")
                 .setView(container)
                 .setCancelable(false)
                 .setNegativeButton("取消", null)
@@ -714,30 +712,18 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (result.code == UpdateResult.ERROR) {
-            showResultDialog(result.title, result.message, false);
-            return;
-        }
-        String shortSha = CalculatorRepository.shortCommit(result.commit);
-        if (result.code == UpdateResult.UP_TO_DATE) {
-            String detail = "当前已与上游最新 commit 一致。\n\ncommit：" + shortSha
-                    + (result.message == null || result.message.isEmpty() ? "" : "\n" + result.message);
-            showResultDialog(result.title, detail, false);
-        } else {
-            String detail = "已切换到上游 commit " + shortSha
-                    + (result.message == null || result.message.isEmpty() ? "" : "\n" + result.message)
-                    + "\n\n已下载并通过 Git blob 校验 " + result.fileCount + " 个文件；下次打开计算器即使用新快照。";
-            showResultDialog(result.title, detail, true);
-        }
+        boolean openCalculator = result.code == UpdateResult.UPDATED
+                && result.calculatorUpdated && !result.guardInstallStarted;
+        showResultDialog(result.title, result.message, openCalculator);
     }
 
-    private void showResultDialog(String title, String message, boolean updated) {
+    private void showResultDialog(String title, String message, boolean openCalculator) {
         dismissQuietly(resultDialog);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
-                .setPositiveButton(updated ? "打开计算器" : "好的", (ignored, which) -> {
-                    if (updated) openCalculator();
+                .setPositiveButton(openCalculator ? "打开计算器" : "好的", (ignored, which) -> {
+                    if (openCalculator) openCalculator();
                 })
                 .create();
         dialog.setOnDismissListener(ignored -> { if (resultDialog == dialog) resultDialog = null; });

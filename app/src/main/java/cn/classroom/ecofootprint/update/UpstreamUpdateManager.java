@@ -37,24 +37,66 @@ public final class UpstreamUpdateManager {
         executor.execute(() -> {
             UpdateResult result;
             try {
-                result = UpstreamUpdater.update(appContext, new UpstreamUpdater.ProgressListener() {
-                    @Override
-                    public void onProgress(String message, int percent, boolean indeterminate) {
-                        mainHandler.post(() -> {
-                            if (!cancelled.get()) listener.onProgress(message, percent, indeterminate);
-                        });
-                    }
-                }, cancelled);
+                result = runUpdates(listener);
                 if (cancelled.get()) result = UpdateResult.cancelled();
             } catch (UpdateCancelledException e) {
                 result = UpdateResult.cancelled();
             } catch (Exception e) {
-                Log.e(TAG, "Upstream calculator update failed", e);
-                result = UpdateResult.error("更新失败", friendlyMessage(e));
+                Log.e(TAG, "Update flow failed unexpectedly", e);
+                result = UpdateResult.combined(
+                        "更新未完成，请稍后重试。", false,
+                        "更新未完成，请稍后重试。", false, true);
             }
             running = false;
             final UpdateResult finalResult = result;
             mainHandler.post(() -> listener.onFinished(finalResult));
+        });
+    }
+
+    private UpdateResult runUpdates(Listener listener) throws Exception {
+        String calculatorSummary;
+        boolean calculatorUpdated = false;
+        boolean calculatorError = false;
+        try {
+            UpdateResult calculator = UpstreamUpdater.update(appContext, (message, percent, indeterminate) -> {
+                int mapped = indeterminate ? 0 : Math.min(64, Math.max(0, (int) Math.round(percent * 0.64)));
+                postProgress(listener, message, mapped, indeterminate);
+            }, cancelled);
+            if (calculator.code == UpdateResult.UPDATED) {
+                calculatorUpdated = true;
+                calculatorSummary = "已更新到最新版本";
+            } else {
+                calculatorSummary = "已是最新版本";
+            }
+        } catch (UpdateCancelledException e) {
+            throw e;
+        } catch (Exception e) {
+            Log.e(TAG, "Calculator update failed", e);
+            calculatorError = true;
+            calculatorSummary = friendlyMessage(e);
+        }
+        if (cancelled.get()) throw new UpdateCancelledException();
+
+        GuardReleaseUpdater.Result guard;
+        try {
+            guard = GuardReleaseUpdater.update(appContext, (message, percent, indeterminate) -> {
+                int mapped = 65 + Math.min(35, Math.max(0, (int) Math.round(percent * 0.35)));
+                postProgress(listener, message, mapped, indeterminate);
+            }, cancelled);
+        } catch (UpdateCancelledException e) {
+            throw e;
+        } catch (Exception e) {
+            Log.e(TAG, "Guard update failed unexpectedly", e);
+            guard = GuardReleaseUpdater.Result.error("守护程序更新未完成，请稍后重试。");
+        }
+        if (cancelled.get()) throw new UpdateCancelledException();
+        return UpdateResult.combined(calculatorSummary, calculatorUpdated, guard.summary,
+                guard.installStarted, calculatorError || guard.error);
+    }
+
+    private void postProgress(Listener listener, String message, int percent, boolean indeterminate) {
+        mainHandler.post(() -> {
+            if (!cancelled.get()) listener.onProgress(message, percent, indeterminate);
         });
     }
 
@@ -68,11 +110,13 @@ public final class UpstreamUpdateManager {
     }
 
     private static String friendlyMessage(Exception e) {
-        String message = e.getMessage();
-        if (message == null || message.trim().isEmpty()) message = e.getClass().getSimpleName();
-        if (message.contains("HTTP 404")) return "上游资源不存在（HTTP 404）。请确认上游仓库仍可访问，且发布内容完整。";
-        if (message.contains("HTTP 403") || message.contains("HTTP 429")) return "GitHub 接口暂时限制了访问（" + message + "），请稍后重试。";
-        if (message.contains("timeout") || message.contains("timed out") || message.contains("ConnectException")) return "网络连接失败或超时，请检查 Wi-Fi 后重试。";
-        return message;
+        String message = e.getMessage() == null ? "" : e.getMessage();
+        if (message.contains("HTTP 404")) return "未找到可用的计算器内容。";
+        if (message.contains("HTTP 403") || message.contains("HTTP 429")) return "更新服务暂时繁忙，请稍后重试。";
+        if (message.contains("timeout") || message.contains("timed out") || message.contains("ConnectException")
+                || message.contains("HTTP") || message.contains("SSL")) {
+            return "网络连接失败，请检查网络后重试。";
+        }
+        return "计算器更新未完成，请稍后重试。";
     }
 }

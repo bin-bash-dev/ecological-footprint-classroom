@@ -63,8 +63,7 @@ public final class CalculatorActivity extends Activity {
         topBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         TextView caption = new TextView(this);
-        String commit = CalculatorRepository.shortCommit(CalculatorRepository.getInstalledCommit(this));
-        caption.setText("生态足迹计算器 · 内置版本 " + commit);
+        caption.setText("生态足迹计算器 · 离线可用");
         caption.setTextColor(Color.parseColor("#BFE3D0"));
         caption.setTextSize(13);
         caption.setGravity(Gravity.CENTER_VERTICAL);

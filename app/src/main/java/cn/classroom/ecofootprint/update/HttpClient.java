@@ -18,7 +18,11 @@ final class HttpClient {
     private static final int CONNECT_TIMEOUT_MS = 20_000;
     private static final int READ_TIMEOUT_MS = 35_000;
     private static final int MAX_REDIRECTS = 6;
-    private static final String USER_AGENT = "EcologicalFootprintClassroom/1.0 (Android)";
+    private static final String USER_AGENT = "EcologicalFootprintClassroom/" + cn.classroom.ecofootprint.BuildConfig.VERSION_NAME + " (Android)";
+
+    interface TransferListener {
+        void onProgress(long transferred, long total);
+    }
 
     private HttpClient() {
     }
@@ -89,6 +93,65 @@ final class HttpClient {
         if (!actualSha.equalsIgnoreCase(expectedBlobSha)) {
             partial.delete();
             throw new IOException("Git blob 校验失败: " + target.getName());
+        }
+        if (target.exists() && !target.delete()) {
+            partial.delete();
+            throw new IOException("无法替换目标文件: " + target.getName());
+        }
+        if (!partial.renameTo(target)) {
+            partial.delete();
+            throw new IOException("无法写入目标文件: " + target.getName());
+        }
+    }
+
+    static void downloadFile(String url, File target, long expectedSize, String expectedSha256,
+                            long maxBytes, AtomicBoolean cancelled, TransferListener listener) throws IOException {
+        checkCancelled(cancelled);
+        if (expectedSize < 0 || expectedSize > maxBytes) {
+            throw new IOException("文件大小超出允许范围: " + expectedSize);
+        }
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("无法创建更新目录");
+        }
+        File partial = new File(parent, target.getName() + ".part");
+        MessageDigest digest = null;
+        if (expectedSha256 != null && !expectedSha256.isEmpty()) {
+            try {
+                digest = MessageDigest.getInstance("SHA-256");
+            } catch (NoSuchAlgorithmException e) {
+                throw new IOException("SHA-256 unavailable", e);
+            }
+        }
+        HttpURLConnection connection = open(url, cancelled);
+        long total = 0;
+        try (InputStream input = connection.getInputStream();
+             BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(partial))) {
+            byte[] buffer = new byte[32 * 1024];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                checkCancelled(cancelled);
+                total += read;
+                if (total > maxBytes || total > expectedSize) {
+                    throw new IOException("下载内容超出声明大小: " + target.getName());
+                }
+                if (digest != null) digest.update(buffer, 0, read);
+                output.write(buffer, 0, read);
+                if (listener != null) listener.onProgress(total, expectedSize);
+            }
+        } catch (IOException e) {
+            if (partial.exists()) partial.delete();
+            throw e;
+        } finally {
+            connection.disconnect();
+        }
+        if (total != expectedSize) {
+            partial.delete();
+            throw new IOException("下载大小不一致: " + target.getName() + " (" + total + " != " + expectedSize + ")");
+        }
+        if (digest != null && !toHex(digest.digest()).equalsIgnoreCase(expectedSha256)) {
+            partial.delete();
+            throw new IOException("文件内容校验失败: " + target.getName());
         }
         if (target.exists() && !target.delete()) {
             partial.delete();

@@ -55,7 +55,7 @@ final class UpstreamUpdater {
     }
 
     static UpdateResult update(Context context, ProgressListener listener, AtomicBoolean cancelled) throws Exception {
-        listener.onProgress("正在检查上游最新 commit…", 0, true);
+        listener.onProgress("正在检查计算器更新…", 0, true);
         String apiBase = BuildConfig.GH_PROXY + "https://api.github.com/repos/" + BuildConfig.UPSTREAM_REPO;
         String commitsUrl = apiBase + "/commits?sha=" + encodeSegment(BuildConfig.UPSTREAM_BRANCH)
                 + "&per_page=1&_=" + System.currentTimeMillis();
@@ -78,7 +78,7 @@ final class UpstreamUpdater {
         }
         if (!sha.matches("[0-9a-f]{40}")) throw new IOException("上游 commit SHA 格式异常");
 
-        listener.onProgress("发现上游 commit " + shortSha(sha) + "，读取文件树…", 3, true);
+        listener.onProgress("发现计算器新内容，正在准备…", 3, true);
         String treeJson = HttpClient.getString(apiBase + "/git/trees/" + sha + "?recursive=1", MAX_TREE_BYTES, cancelled);
         JSONObject treeObject = new JSONObject(treeJson);
         if (treeObject.optBoolean("truncated", false)) {
@@ -111,7 +111,7 @@ final class UpstreamUpdater {
         if (!staging.mkdirs()) throw new IOException("无法创建更新暂存目录");
         File finalDir = new File(versionsDir, sha);
         int count = files.size();
-        listener.onProgress("下载并校验计算器文件 0/" + count + "…", 5, false);
+        listener.onProgress("正在下载计算器内容 0/" + count + "…", 5, false);
         AtomicInteger completed = new AtomicInteger();
         ExecutorService pool = Executors.newFixedThreadPool(4);
         List<Future<Void>> futures = new ArrayList<>();
@@ -139,7 +139,7 @@ final class UpstreamUpdater {
                     if (lastError != null) throw lastError;
                     int done = completed.incrementAndGet();
                     int percent = 5 + (int) Math.round(90.0 * done / count);
-                    listener.onProgress("下载并校验计算器文件 " + done + "/" + count + "…", percent, false);
+                    listener.onProgress("正在下载计算器内容 " + done + "/" + count + "…", percent, false);
                     return null;
                 }));
             }
@@ -174,7 +174,7 @@ final class UpstreamUpdater {
             deleteTree(versionsDir, staging);
             throw e;
         }
-        listener.onProgress("校验通过，切换到上游 commit " + shortSha(sha) + "…", 98, false);
+        listener.onProgress("正在启用计算器新内容…", 98, false);
         if (finalDir.exists()) deleteTree(versionsDir, finalDir);
         if (!staging.renameTo(finalDir)) {
             deleteTree(versionsDir, staging);

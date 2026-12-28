@@ -156,7 +156,7 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_update"
                 android:clickable="true"
-                android:contentDescription="同步上游计算器更新"
+                android:contentDescription="检查计算器和守护程序更新"
                 android:focusable="true"
                 android:orientation="vertical"
                 android:padding="26dp">
@@ -200,7 +200,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:lineSpacingExtra="4dp"
-                    android:text="以 GitHub 最新 commit 为准，经 gh-proxy.com 拉取并校验计算器快照。"
+                    android:text="获取最新计算器内容与守护程序版本。"
                     android:textColor="#6A4E20"
                     android:textSize="16sp" />
 
@@ -305,7 +305,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:text="计算器来源：bin-bash-dev/ecological-footprint（MIT）"
+                android:text="内置生态足迹计算器 · MIT"
                 android:textColor="#A8D5BE"
                 android:textSize="13sp" />
             <TextView
@@ -313,7 +313,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:text="计算器 commit —"
+                android:text="守护版本 —"
                 android:textColor="#D6EEE2"
                 android:textSize="13sp" />
         </LinearLayout>

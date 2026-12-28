@@ -71,6 +71,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false" />
+
         <service
             android:name=".kiosk.KioskAccessibilityService"
             android:exported="true"
