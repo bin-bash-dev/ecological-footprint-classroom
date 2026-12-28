@@ -10,9 +10,17 @@ import cn.classroom.ecofootprint.kiosk.KioskPrefs;
 public final class BootReceiver extends BroadcastReceiver {
     private static final String TAG = "BootReceiver";
 
+    private static boolean isWakeAction(String action) {
+        return Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || "android.intent.action.QUICKBOOT_POWERON".equals(action)
+                || "com.htc.intent.action.QUICKBOOT_POWERON".equals(action)
+                || Intent.ACTION_USER_UNLOCKED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        if (intent == null || !isWakeAction(intent.getAction())) return;
         if (!KioskPrefs.shouldGuard(context)) return;
         Intent launch = new Intent(context, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

@@ -148,6 +148,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
         int keyCode = event.getKeyCode();
         if (keyCode == KeyEvent.KEYCODE_BACK && ownAppVisible) return false;
         switch (keyCode) {
+            case KeyEvent.KEYCODE_POWER:
             case KeyEvent.KEYCODE_HOME:
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_APP_SWITCH:
