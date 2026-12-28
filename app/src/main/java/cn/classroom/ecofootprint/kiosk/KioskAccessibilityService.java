@@ -27,9 +27,14 @@ public final class KioskAccessibilityService extends AccessibilityService {
     private static final long WATCHDOG_INTERVAL_MS = 500L;
     private static final long RELAUNCH_INTERVAL_MS = 800L;
     private static volatile boolean connected;
+    private static volatile boolean gestureGuardActive;
 
     public static boolean isConnected() {
         return connected;
+    }
+
+    public static boolean isGestureGuardActive() {
+        return gestureGuardActive;
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -223,6 +228,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
 
     private void showGestureGuard() {
         if (gestureGuardShown || windowManager == null || gestureGuardView == null) return;
+        gestureGuardActive = false;
         int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -245,6 +251,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
         try {
             windowManager.addView(gestureGuardView, gestureGuardParams);
             gestureGuardShown = true;
+            gestureGuardActive = true;
         } catch (Exception e) {
             Log.w(TAG, "Unable to show bottom gesture guard", e);
         }
@@ -258,6 +265,7 @@ public final class KioskAccessibilityService extends AccessibilityService {
             Log.w(TAG, "Unable to remove bottom gesture guard", e);
         } finally {
             gestureGuardShown = false;
+            gestureGuardActive = false;
         }
     }
 

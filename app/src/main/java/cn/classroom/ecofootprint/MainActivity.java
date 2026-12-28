@@ -1,12 +1,17 @@
 package cn.classroom.ecofootprint;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputFilter;
@@ -21,6 +26,10 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import cn.classroom.ecofootprint.kiosk.KioskAccessibilityService;
 import cn.classroom.ecofootprint.kiosk.KioskController;
 import cn.classroom.ecofootprint.kiosk.KioskPrefs;
 import cn.classroom.ecofootprint.update.UpdateResult;
@@ -32,6 +41,10 @@ public final class MainActivity extends Activity {
     private static final int PASSWORD_CHANGE_TAPS = 6;
     private static final long STATUS_TAP_WINDOW_MS = 3000L;
     private static final long PASSWORD_CHANGE_WINDOW_MS = 30000L;
+    private static final long SELF_CHECK_DELAY_MS = 900L;
+    private static final int CHECK_PASS = 0;
+    private static final int CHECK_WARN = 1;
+    private static final int CHECK_FAIL = 2;
 
     private TextView guardStatus;
     private TextView commitView;
@@ -48,6 +61,9 @@ public final class MainActivity extends Activity {
     private AlertDialog exitDialog;
     private AlertDialog resultDialog;
     private AlertDialog changePasswordDialog;
+    private AlertDialog selfCheckDialog;
+    private Handler uiHandler;
+    private Runnable pendingSelfCheck;
     private int guardStatusTapCount;
     private long lastGuardStatusTapAt;
     private long passwordChangeArmedAt;
@@ -70,6 +86,7 @@ public final class MainActivity extends Activity {
         cardUpdate = findViewById(R.id.card_update);
         cardExit = findViewById(R.id.card_exit);
         updateManager = new UpstreamUpdateManager(this);
+        uiHandler = new Handler(Looper.getMainLooper());
 
         cardCalculator.setOnClickListener(v -> openCalculator());
         cardUpdate.setOnClickListener(v -> checkForUpdates());
@@ -131,6 +148,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (uiHandler != null && pendingSelfCheck != null) uiHandler.removeCallbacks(pendingSelfCheck);
         if (updateManager != null) updateManager.shutdown();
         dismissQuietly(setupDialog);
         dismissQuietly(accessibilityDialog);
@@ -138,6 +156,7 @@ public final class MainActivity extends Activity {
         dismissQuietly(exitDialog);
         dismissQuietly(resultDialog);
         dismissQuietly(changePasswordDialog);
+        dismissQuietly(selfCheckDialog);
         super.onDestroy();
     }
 
@@ -446,6 +465,132 @@ public final class MainActivity extends Activity {
         SystemBars.hide(this);
         refreshStatus();
         ensureGuard();
+        scheduleGuardSelfCheck();
+    }
+
+    private static final class CheckLine {
+        final String label;
+        final int state;
+        final String detail;
+
+        CheckLine(String label, int state, String detail) {
+            this.label = label;
+            this.state = state;
+            this.detail = detail;
+        }
+    }
+
+    private void scheduleGuardSelfCheck() {
+        if (uiHandler == null) uiHandler = new Handler(Looper.getMainLooper());
+        if (pendingSelfCheck != null) uiHandler.removeCallbacks(pendingSelfCheck);
+        Toast.makeText(this, "正在执行守护自检…", Toast.LENGTH_SHORT).show();
+        pendingSelfCheck = () -> {
+            pendingSelfCheck = null;
+            if (!isFinishing()) runGuardSelfCheck();
+        };
+        uiHandler.postDelayed(pendingSelfCheck, SELF_CHECK_DELAY_MS);
+    }
+
+    private boolean isBootReceiverReady() {
+        if (checkSelfPermission(Manifest.permission.RECEIVE_BOOT_COMPLETED) != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        ComponentName component = new ComponentName(this, BootReceiver.class);
+        try {
+            if (!getPackageManager().getReceiverInfo(component, 0).enabled) return false;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+        int state = getPackageManager().getComponentEnabledSetting(component);
+        return state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                && state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER;
+    }
+
+    private void runGuardSelfCheck() {
+        List<CheckLine> checks = new ArrayList<>();
+        boolean hasPassword = KioskPrefs.hasPassword(this);
+        boolean deviceOwner = KioskController.isDeviceOwner(this);
+        boolean accessibility = KioskController.isAccessibilityEnabled(this);
+        boolean bypass = KioskPrefs.isAccessibilityBypass(this);
+        boolean connected = KioskAccessibilityService.isConnected();
+        boolean gestureGuard = KioskAccessibilityService.isGestureGuardActive();
+        boolean lockTask = KioskController.isLockTaskActive(this);
+        boolean bootReady = isBootReceiverReady();
+        boolean internet = checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED;
+
+        checks.add(new CheckLine("教师密码", hasPassword ? CHECK_PASS : CHECK_FAIL,
+                hasPassword ? "已设置" : "未设置"));
+        checks.add(new CheckLine("Device Owner", deviceOwner ? CHECK_PASS : CHECK_WARN,
+                deviceOwner ? "已设置" : "未设置，仅能使用无障碍守护"));
+        if (accessibility) {
+            checks.add(new CheckLine("无障碍服务", CHECK_PASS, "已启用"));
+        } else if (bypass) {
+            checks.add(new CheckLine("无障碍服务", CHECK_WARN, "已忽略，仅使用系统级锁定"));
+        } else {
+            checks.add(new CheckLine("无障碍服务", CHECK_FAIL, "未启用"));
+        }
+        if (!deviceOwner) {
+            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_WARN, "未设置 Device Owner，无法使用"));
+        } else if (lockTask) {
+            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_PASS, "已进入 LOCKED 状态"));
+        } else {
+            checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_FAIL, "未进入锁定，请检查设备策略"));
+        }
+        if (accessibility && !bypass) {
+            checks.add(new CheckLine("无障碍守护连接", connected ? CHECK_PASS : CHECK_FAIL,
+                    connected ? "服务已连接" : "服务未连接"));
+            checks.add(new CheckLine("底部手势拦截", gestureGuard ? CHECK_PASS : CHECK_FAIL,
+                    gestureGuard ? "已生效" : "未生效"));
+        } else {
+            checks.add(new CheckLine("无障碍守护连接", CHECK_WARN, "无障碍已忽略，仅系统级锁定"));
+            checks.add(new CheckLine("底部手势拦截", CHECK_WARN, "无障碍已忽略，未启用手势拦截"));
+        }
+        checks.add(new CheckLine("开机自启动", bootReady ? CHECK_PASS : CHECK_WARN,
+                bootReady ? "接收器已启用" : "接收器未启用或缺少权限"));
+        checks.add(new CheckLine("更新网络权限", internet ? CHECK_PASS : CHECK_WARN,
+                internet ? "INTERNET 已授予" : "缺少 INTERNET 权限，无法检查更新"));
+
+        boolean criticalFail = false;
+        int warnings = 0;
+        StringBuilder message = new StringBuilder();
+        for (CheckLine check : checks) {
+            if (check.state == CHECK_FAIL) criticalFail = true;
+            if (check.state == CHECK_WARN) warnings++;
+            String icon = check.state == CHECK_PASS ? "✓" : (check.state == CHECK_WARN ? "⚠" : "✗");
+            message.append(icon).append(' ').append(check.label).append("：").append(check.detail).append('\n');
+        }
+        if (criticalFail) {
+            KioskController.exitKiosk(this);
+            KioskPrefs.setArmed(this, false);
+            KioskPrefs.setPendingEnable(this, false);
+            KioskPrefs.setAccessibilityBypass(this, false);
+            KioskController.notifyGuardChanged(this);
+            SystemBars.show(this);
+            refreshStatus();
+            message.insert(0, "关键项未通过，已自动关闭守护并恢复系统栏：\n\n");
+            message.append("\n请处理上述问题后再点击“开启守护”。");
+        } else {
+            message.insert(0, "守护已开启，本次自检结果：\n\n");
+            message.append(warnings > 0 ? "\n存在降级项，建议处理后再用于课堂。" : "\n所有检查项正常。");
+        }
+        dismissQuietly(selfCheckDialog);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(criticalFail ? "守护自检未通过" : (warnings > 0 ? "守护自检通过（降级运行）" : "守护自检通过"))
+                .setMessage(message.toString())
+                .setCancelable(false);
+        if (criticalFail) {
+            builder.setPositiveButton("重新自检", (dialog, which) -> {
+                if (!KioskPrefs.hasPassword(this)) showSetupDialog();
+                else beginEnableGuard();
+            });
+            builder.setNegativeButton("关闭", null);
+        } else {
+            builder.setPositiveButton("好的", null);
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnDismissListener(ignored -> { if (selfCheckDialog == dialog) selfCheckDialog = null; });
+        selfCheckDialog = dialog;
+        dialog.show();
     }
 
     private void showDisableGuardDialog() {
