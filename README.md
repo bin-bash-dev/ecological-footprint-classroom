@@ -45,6 +45,7 @@
 - 文件来源：同一 commit 的 `raw.githubusercontent.com` 路径，同样经 `gh-proxy.com`。
 - 拉取范围：`calculator/index.html`、`calculator/styles.css`、`calculator/src/**`、`calculator/assets/**` 及 calculator 根目录的静态资源；不拉取报告、截图、测试和 `calculator/data/**`。
 - 完整性：逐个文件按 GitHub tree 的 Git blob SHA-1 和大小校验；校验 `index.html` 引用脚本存在且无外链；全部通过后才把 `filesDir/calculator_versions/<sha>` 设为活动快照。
+- 防缓存：GitHub API 的 commit 查询带时间戳参数，连接禁用 HTTP 缓存并发送 `Cache-Control: no-cache` / `Pragma: no-cache`，避免代理或 CDN 返回旧 commit 而误报“已是最新版本”。
 - WebView 通过 `https://classroom.local` 的本地拦截服务读取活动快照，外部 URL 一律阻止；来源保持稳定，学生的 `localStorage` 进度在更新后保留。
 - 兼容性说明：目标平板为 Huawei WebView 12.1.2.326（Chromium 92），缺少 `Object.hasOwn`。该兼容修复后续将由上游仓库吸纳，本 APK 已不再注入 polyfill；在上游包含修复前，Chromium 92 平板上的计算器会报错，需等上游提交后通过“同步上游更新”获取。
 

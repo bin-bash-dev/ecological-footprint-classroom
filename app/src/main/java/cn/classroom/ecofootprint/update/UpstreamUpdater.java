@@ -57,7 +57,8 @@ final class UpstreamUpdater {
     static UpdateResult update(Context context, ProgressListener listener, AtomicBoolean cancelled) throws Exception {
         listener.onProgress("正在检查上游最新 commit…", 0, true);
         String apiBase = BuildConfig.GH_PROXY + "https://api.github.com/repos/" + BuildConfig.UPSTREAM_REPO;
-        String commitsUrl = apiBase + "/commits?sha=" + encodeSegment(BuildConfig.UPSTREAM_BRANCH) + "&per_page=1";
+        String commitsUrl = apiBase + "/commits?sha=" + encodeSegment(BuildConfig.UPSTREAM_BRANCH)
+                + "&per_page=1&_=" + System.currentTimeMillis();
         String commitsJson = HttpClient.getString(commitsUrl, 2 * 1024 * 1024, cancelled);
         JSONArray commits;
         try {
