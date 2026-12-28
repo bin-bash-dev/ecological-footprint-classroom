@@ -123,6 +123,10 @@ public final class KioskPrefs {
         return prefs(context).getString(KEY_CALCULATOR_MESSAGE, "");
     }
 
+    public static long getCalculatorInstalledAt(Context context) {
+        return prefs(context).getLong(KEY_CALCULATOR_INSTALLED_AT, 0L);
+    }
+
     public static void setCalculatorCommit(Context context, String commit, String message) {
         prefs(context).edit()
                 .putString(KEY_CALCULATOR_COMMIT, commit)

@@ -29,6 +29,14 @@ public final class CalculatorRepository {
     public static File getActiveRoot(Context context) {
         String commit = KioskPrefs.getCalculatorCommit(context);
         if (commit == null || commit.isEmpty()) return null;
+        long installedAt = KioskPrefs.getCalculatorInstalledAt(context);
+        long apkUpdatedAt;
+        try {
+            apkUpdatedAt = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+        } catch (Exception e) {
+            apkUpdatedAt = 0L;
+        }
+        if (installedAt <= apkUpdatedAt) return null;
         File root = new File(versionsDirectory(context), commit);
         return isUsableSnapshot(root) ? root : null;
     }
