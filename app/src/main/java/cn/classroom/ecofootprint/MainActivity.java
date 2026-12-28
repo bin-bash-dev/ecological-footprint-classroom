@@ -18,6 +18,7 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -275,6 +276,8 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshStatus() {
+        if (KioskPrefs.shouldGuard(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         String commit = CalculatorRepository.getInstalledCommit(this);
         commitView.setText("计算器 commit " + CalculatorRepository.shortCommit(commit));
         boolean guarding = KioskPrefs.shouldGuard(this);
@@ -536,6 +539,10 @@ public final class MainActivity extends Activity {
         } else {
             checks.add(new CheckLine("Lock Task 系统级锁定", CHECK_FAIL, "未进入锁定，请检查设备策略"));
         }
+        boolean captureBlocked = KioskController.isScreenCaptureDisabled(this)
+                || (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+        checks.add(new CheckLine("防截图保护", captureBlocked ? CHECK_PASS : CHECK_WARN,
+                captureBlocked ? "已禁止截图与录屏" : "未生效"));
         if (accessibility && !bypass) {
             checks.add(new CheckLine("无障碍守护连接", connected ? CHECK_PASS : CHECK_FAIL,
                     connected ? "服务已连接" : "服务未连接"));

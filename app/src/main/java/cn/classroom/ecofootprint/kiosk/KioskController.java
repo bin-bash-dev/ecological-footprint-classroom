@@ -68,6 +68,7 @@ public final class KioskController {
             dpm.setLockTaskPackages(admin, new String[]{packageName});
             dpm.setStatusBarDisabled(admin, true);
             dpm.setKeyguardDisabled(admin, true);
+            dpm.setScreenCaptureDisabled(admin, true);
             dpm.setUninstallBlocked(admin, packageName, true);
             dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT);
             dpm.addUserRestriction(admin, UserManager.DISALLOW_ADD_USER);
@@ -99,6 +100,7 @@ public final class KioskController {
         try {
             dpm.setStatusBarDisabled(admin, false);
             dpm.setKeyguardDisabled(admin, false);
+            dpm.setScreenCaptureDisabled(admin, false);
             dpm.setUninstallBlocked(admin, packageName, false);
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT);
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_ADD_USER);
@@ -106,6 +108,15 @@ public final class KioskController {
             dpm.setLockTaskPackages(admin, new String[0]);
         } catch (Exception e) {
             Log.w(TAG, "Unable to restore device policy", e);
+        }
+    }
+
+    public static boolean isScreenCaptureDisabled(Context context) {
+        if (!isDeviceOwner(context)) return false;
+        try {
+            return devicePolicy(context).getScreenCaptureDisabled(admin(context));
+        } catch (Exception e) {
+            return false;
         }
     }
 

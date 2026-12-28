@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.util.Log;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
@@ -169,8 +170,13 @@ public final class CalculatorActivity extends Activity {
     }
 
     private void applySystemBars() {
-        if (KioskPrefs.shouldGuard(this)) SystemBars.hide(this);
-        else SystemBars.show(this);
+        if (KioskPrefs.shouldGuard(this)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            SystemBars.hide(this);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            SystemBars.show(this);
+        }
     }
 
     private int dp(int value) {
