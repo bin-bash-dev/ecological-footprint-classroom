@@ -29,6 +29,7 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
             return;
         }
         if (status == PackageInstaller.STATUS_SUCCESS) {
+            Log.i(TAG, "Guard update installed successfully");
             GuardReleaseUpdater.clearDownloadedUpdate(context);
             Toast.makeText(context, "守护程序已更新", Toast.LENGTH_LONG).show();
             return;

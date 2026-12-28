@@ -144,9 +144,10 @@ final class GuardReleaseUpdater {
         return Result.installStarted();
     }
 
+    @SuppressWarnings("deprecation")
     private static boolean validateArchive(Context context, File apk) throws Exception {
         PackageManager pm = context.getPackageManager();
-        int flags = PackageManager.GET_SIGNING_CERTIFICATES;
+        int flags = PackageManager.GET_SIGNATURES;
         PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
         if (archive == null) {
             throw new GuardUpdateException("更新包校验未通过，已停止更新。", "Unable to parse downloaded APK");
@@ -161,17 +162,21 @@ final class GuardReleaseUpdater {
         }
         Set<String> archiveSigners = signerDigests(archive);
         Set<String> currentSigners = signerDigests(current);
+        Log.i(TAG, "Installed signers=" + currentSigners + " update signers=" + archiveSigners);
         if (archiveSigners.isEmpty() || !archiveSigners.equals(currentSigners)) {
             throw new GuardUpdateException("更新包签名校验未通过，已停止更新。", "Signing certificate mismatch");
         }
         return true;
     }
 
+    @SuppressWarnings("deprecation")
     private static Set<String> signerDigests(PackageInfo info) throws Exception {
         Set<String> result = new HashSet<>();
-        SigningInfo signingInfo = info.signingInfo;
-        if (signingInfo == null) return result;
-        Signature[] signers = signingInfo.getApkContentsSigners();
+        Signature[] signers = info.signatures;
+        if (signers == null || signers.length == 0) {
+            SigningInfo signingInfo = info.signingInfo;
+            if (signingInfo != null) signers = signingInfo.getApkContentsSigners();
+        }
         if (signers == null) return result;
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         for (Signature signer : signers) {
